@@ -51,7 +51,11 @@ export const generateMetadata = async ({
   return {
     title: content.metadata.title,
     description: content.metadata.description,
-    alternates: getAlternates(locale, `/blog/${slug}`),
+    alternates: getAlternates(
+      locale,
+      `/blog/${slug}`,
+      locales.filter((loc) => BLOG_ITEMS[loc].includes(slug))
+    ),
   };
 };
 

@@ -1,87 +1,48 @@
 import { BLOG_ITEMS } from "@/constants/blog";
+import { locales } from "@/i18n/config";
 import type { MetadataRoute } from "next";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
+// Pages that exist in every locale; unprefixed paths 404, so always list /en and /fa URLs.
+const PAGES: [path: string, priority: number][] = [
+  ["", 1],
+  ["/play", 0.9],
+  ["/play/heads-up", 0.8],
+  ["/play/random-word", 0.8],
+  ["/how-to-play", 0.8],
+  ["/about", 0.5],
+];
+
+export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
 
-  const enBlogItems = BLOG_ITEMS.en.map((slug) => ({
-    url: `${baseUrl}/en/blog/${slug}`,
-    lastModified,
-    changeFrequency: "weekly" as const,
-    priority: 0.6,
-  }));
+  const pages = PAGES.flatMap(([path, priority]) =>
+    locales.map((locale) => ({
+      url: `${baseUrl}/${locale}${path}`,
+      lastModified,
+      priority,
+      alternates: {
+        languages: Object.fromEntries(
+          locales.map((loc) => [loc, `${baseUrl}/${loc}${path}`])
+        ),
+      },
+    }))
+  );
 
-  const faBlogItems = BLOG_ITEMS.fa.map((slug) => ({
-    url: `${baseUrl}/fa/blog/${slug}`,
-    lastModified,
-    changeFrequency: "weekly" as const,
-    priority: 0.6,
-  }));
+  // Blog hubs and posts only where posts exist (the empty /fa/blog is thin content).
+  const blog = locales.flatMap((locale) =>
+    BLOG_ITEMS[locale].length === 0
+      ? []
+      : [
+          { url: `${baseUrl}/${locale}/blog`, lastModified, priority: 0.7 },
+          ...BLOG_ITEMS[locale].map((slug) => ({
+            url: `${baseUrl}/${locale}/blog/${slug}`,
+            lastModified,
+            priority: 0.6,
+          })),
+        ]
+  );
 
-  return [
-    {
-      url: `${baseUrl}`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 1,
-      alternates: {
-        languages: {
-          en: `${baseUrl}/en`,
-          fa: `${baseUrl}/fa`,
-        },
-      },
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-      alternates: {
-        languages: {
-          en: `${baseUrl}/en/about`,
-          fa: `${baseUrl}/fa/about`,
-        },
-      },
-    },
-    {
-      url: `${baseUrl}/how-to-play`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-      alternates: {
-        languages: {
-          en: `${baseUrl}/en/how-to-play`,
-          fa: `${baseUrl}/fa/how-to-play`,
-        },
-      },
-    },
-    {
-      url: `${baseUrl}/play`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.7,
-      alternates: {
-        languages: {
-          en: `${baseUrl}/en/play`,
-          fa: `${baseUrl}/fa/play`,
-        },
-      },
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified,
-      changeFrequency: "daily",
-      priority: 0.9,
-      alternates: {
-        languages: {
-          en: `${baseUrl}/en/blog`,
-          fa: `${baseUrl}/fa/blog`,
-        },
-      },
-    },
-    ...enBlogItems,
-    ...faBlogItems,
-  ];
+  return [...pages, ...blog];
 }
